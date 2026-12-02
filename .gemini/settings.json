@@ -1,0 +1,104 @@
+{
+    "general": {
+        "defaultApprovalMode": "default",
+        "topicUpdateNarration": false,
+        "plan": {
+            "modelRouting": false
+        }
+    },
+    "model": {
+        "name": "gemini-3-flash-preview",
+        "compressionThreshold": 0.35,
+        "maxSessionTurns": 30,
+        "skipNextSpeakerCheck": true,
+        "summarizeToolOutput": {
+            "run_shell_command": {
+                "tokenBudget": 1500
+            }
+        }
+    },
+    "modelConfigs": {
+        "customAliases": {
+            "deterministic-dev": {
+                "extends": "chat-base-3",
+                "modelConfig": {
+                    "model": "gemini-3-flash-preview",
+                    "generateContentConfig": {
+                        "temperature": 0.0,
+                        "topP": 1,
+                        "maxOutputTokens": 4096,
+                        "thinkingConfig": {
+                            "thinkingLevel": "LOW",
+                            "includeThoughts": false
+                        }
+                    }
+                }
+            },
+            "chat-compression-default": {
+                "modelConfig": {
+                    "model": "gemini-3-flash-preview"
+                }
+            }
+        },
+        "customOverrides": [
+            {
+                "match": {
+                    "model": "gemini-3-flash-preview"
+                },
+                "modelConfig": {
+                    "generateContentConfig": {
+                        "temperature": 0.0,
+                        "topP": 1,
+                        "maxOutputTokens": 4096,
+                        "thinkingConfig": {
+                            "thinkingLevel": "LOW",
+                            "includeThoughts": false
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "context": {
+        "includeDirectoryTree": false,
+        "discoveryMaxDirs": 20,
+        "fileFiltering": {
+            "respectGitIgnore": true,
+            "respectGeminiIgnore": true
+        }
+    },
+    "tools": {
+        "truncateToolOutputThreshold": 12000,
+        "disableLLMCorrection": true,
+        "shell": {
+            "enableShellOutputEfficiency": true
+        }
+    },
+    "useWriteTodos": false,
+    "ui": {
+        "compactToolOutput": true
+    },
+    "mcpServers": {
+        "free-search": {
+            "command": "uvx",
+            "args": [
+                "free-search-mcp"
+            ]
+        }
+    },
+    "hooks": {
+        "AfterTool": [
+            {
+                "matcher": "write_file|replace",
+                "hooks": [
+                    {
+                        "name": "auto-lint-dotnet-python",
+                        "type": "command",
+                        "command": "python3 .gemini/hooks/lint_after_edit.py",
+                        "timeout": 15000
+                    }
+                ]
+            }
+        ]
+    }
+}

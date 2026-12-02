@@ -1,0 +1,32 @@
+#Strip built-in web & heavy investigator schemas from all agents
+
+[[rule]]
+toolName = ["google_web_search", "web_fetch", "codebase_investigator"]
+decision = "deny"
+priority = 100
+#Allow local keyless search MCP ONLY inside @issue-researcher
+
+[[rule]]
+mcpName = "free-search"
+subagent = "issue-researcher"
+decision = "allow"
+priority = 200
+
+[[rule]]
+mcpName = "free-search"
+decision = "deny"
+priority = 100
+#Restrict @issue-researcher shell calls to read-only GitHub CLI lookups
+
+[[rule]]
+toolName = "run_shell_command"
+subagent = "issue-researcher"
+commandPrefix = ["gh search ", "gh issue view ", "gh pr view "]
+decision = "allow"
+priority = 200
+
+[[rule]]
+toolName = "run_shell_command"
+subagent = "issue-researcher"
+decision = "deny"
+priority = 100

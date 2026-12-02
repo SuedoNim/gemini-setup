@@ -1,0 +1,17 @@
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+Python
+
+pycache/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.NET
+
+bin/
+obj/
+TestResults/

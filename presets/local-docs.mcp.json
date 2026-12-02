@@ -1,0 +1,16 @@
+{
+    "docs": {
+        "command": "uvx",
+        "args": [
+            "--from",
+            "mcpdoc",
+            "--with",
+            "mcp<2",
+            "mcpdoc",
+            "--urls",
+            "Ruff:https://docs.astral.sh/ruff/llms.txt",
+            "--transport",
+            "stdio"
+        ]
+    }
+}

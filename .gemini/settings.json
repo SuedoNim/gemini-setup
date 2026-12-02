@@ -84,6 +84,54 @@
             "args": [
                 "free-search-mcp"
             ]
+        },
+        "task-cache": {
+            "command": "python3",
+            "args": [
+                "/home/donny/Source/gemini-setup/mcp/task_cache_server.py"
+            ]
+        },
+        "local-llm": {
+            "command": "python3",
+            "args": [
+                "/home/donny/Source/gemini-setup/mcp/local_llm_server.py"
+            ],
+            "env": {
+                "LOCAL_LLM_BASE_URL": "http://localhost:11434/v1",
+                "LOCAL_LLM_MODEL": "ibm-granite/granite-4.0-micro-GGUF"
+            }
+        },
+        "roslyn": {
+            "command": "cwm-roslyn-navigator",
+            "args": [],
+            "env": {
+                "DOTNET_ROLL_FORWARD": "Major"
+            }
+        },
+        "docs": {
+            "command": "uvx",
+            "args": [
+                "--from",
+                "mcpdoc",
+                "--with",
+                "mcp<2",
+                "mcpdoc",
+                "--urls",
+                "Ruff:https://docs.astral.sh/ruff/llms.txt",
+                "--transport",
+                "stdio"
+            ]
+        },
+        "py-analyzer": {
+            "command": "uvx",
+            "args": [
+                "mcp-server-analyzer"
+            ],
+            "includeTools": [
+                "ruff-check",
+                "ty-check",
+                "vulture-scan"
+            ]
         }
     },
     "hooks": {

@@ -1,6 +1,6 @@
 {
     "roslyn": {
-        "command": "CWM.RoslynNavigator",
+        "command": "cwm-roslyn-navigator",
         "args": [],
         "env": {
             "DOTNET_ROLL_FORWARD": "Major"

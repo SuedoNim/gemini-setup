@@ -9,7 +9,7 @@ def main() -> None:
         payload = json.load(sys.stdin)
     except Exception:
         print("{}")
-    return
+        return
 
     file_path = payload.get("tool_input", {}).get("file_path", "")
     if not file_path or not Path(file_path).exists():
@@ -35,7 +35,20 @@ def main() -> None:
         print("{}")
         return
 
-    res = subprocess.run(cmd, capture_output=True, text=True, timeout=14)
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=14)
+    except subprocess.TimeoutExpired:
+        print(
+            json.dumps(
+                {
+                    "hookSpecificOutput": {
+                        "additionalContext": f"LINT TIMEOUT ({file_path}): command timed out after 14s"
+                    }
+                }
+            )
+        )
+        return
+
     if res.returncode == 0:
         print("{}")
     else:
@@ -50,5 +63,6 @@ def main() -> None:
             )
         )
 
-if name == "main":
+
+if __name__ == "__main__":
     main()

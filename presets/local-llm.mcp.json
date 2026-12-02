@@ -1,0 +1,12 @@
+{
+    "local-llm": {
+        "command": "python3",
+        "args": [
+            "mcp/local_llm_server.py"
+        ],
+        "env": {
+            "LOCAL_LLM_BASE_URL": "http://localhost:11434/v1",
+            "LOCAL_LLM_MODEL": "ibm-granite/granite-4.0-micro-GGUF"
+        }
+    }
+}

@@ -41,8 +41,16 @@ Follow official `beeware/toga` (`AGENTS.md`) and `beeware/briefcase` conventions
   - Use `align_items` (`START`, `CENTER`, `END`, `STRETCH`) and `justify_content` instead of legacy `alignment` where supported by the installed Toga/Travertino version.
   - Use `direction=COLUMN` / `direction=ROW` and `flex=1` for responsive box sizing.
 
-## 4. Briefcase CLI (`dev` vs `run`)
+## 4. Handler & Protocol Signatures (`ty` / Type-Checking Safety)
 
+- **Preserve parameter names on Toga `Protocol` callbacks** (e.g., `OnConfirmHandler`, `OnPressHandler`, `OnChangeHandler`, `OnSelectHandler`):
+  - Toga callback `Protocol` signatures define positional-or-keyword parameters such as `def __call__(self, widget: Button, **kwargs: Any) -> None` (not positional-only `/`).
+  - **Never** rename `widget` to `_widget` (or rename `window`, `value`, etc.) to silence unused-argument lints—doing so breaks `ty` / `mypy` structural `Protocol` conformance!
+  - Instead, keep exact parameter names (`def on_confirm(self, widget: toga.Widget, **kwargs: object) -> None:`) or suppress Ruff `ARG001`/`ARG002` cleanly via `# noqa: ARG002` or `[tool.ruff.lint.per-file-ignores]`.
+
+## 5. Briefcase & uv Execution (`dev` vs `run`)
+
+- **Always prefix project commands with `uv run`** (`uv run pytest -q --tb=short`, `uv run ruff check`, `uv run briefcase dev`); never run bare `pytest`, bare `ty`, or ad-hoc `python -c` snippets that miss `.venv` `toga` imports.
 - **`briefcase dev`**:
   - Runs source code directly inside the local dev environment (`briefcase dev`, `briefcase dev --test`, `briefcase dev -r`).
   - Does **not** take `--debug`; pass app arguments after `--` (`briefcase dev -- --arg`).
@@ -53,4 +61,4 @@ Follow official `beeware/toga` (`AGENTS.md`) and `beeware/briefcase` conventions
     briefcase build --debug debugpy
     briefcase run --debug debugpy
     ```
-- Query the `docs` MCP server (`mcpdoc` -> `BeeWare`) whenever checking exact `toga` widget signatures or `briefcase` flags instead of grepping `.venv/lib/.../site-packages`.
+- Query `docs` (`mcpdoc` -> `BeeWare`) or `context7` whenever checking exact `toga` widget/Protocol signatures or `briefcase` flags instead of grepping `.venv/lib/.../site-packages` or running `inspect` scripts.

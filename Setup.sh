@@ -16,7 +16,7 @@ Options:
   --target DIR          Target project directory (default: current directory)
   --global              Deploy configuration, MCP servers, tools, and skills globally to ~/.gemini
   --presets LIST        Comma-separated presets to merge into settings.json
-                        (dotnet,python,local-docs,task-cache,local-llm,serena,ast-grep,codetree,debugpy or all)
+                        (dotnet,python,local-docs,context7,task-cache,local-llm,serena,repomix,ast-grep,codetree,jcodemunch,python-refactoring,debugpy or all)
   --install-skills      Run scripts/install-skills.sh to install SKILL.md packages into ~/.gemini/skills
   --bootstrap           Run scripts/bootstrap-debian.sh before configuring target
   -h, --help            Show this help message
@@ -58,9 +58,29 @@ while [[ $# -gt 0 ]]; do
 done
 
 ensure_global_mcp_tools() {
-  export PATH="$HOME/.local/bin:$HOME/.dotnet/tools:$PATH"
+  if [[ "${SKIP_GLOBAL_TOOL_INSTALL:-0}" == "1" ]]; then
+    return 0
+  fi
+  export PATH="$HOME/.local/bin:$HOME/.npm-global/bin:$HOME/.dotnet/tools:$PATH"
+  if command -v npm >/dev/null 2>&1; then
+    local npm_prefix="$HOME/.local"
+    if [[ -d "$HOME/.npm-global" ]]; then
+      npm_prefix="$HOME/.npm-global"
+    fi
+    if ! command -v repomix >/dev/null 2>&1; then
+      echo "Installing global tool 'repomix' via npm..."
+      NPM_CONFIG_PREFIX="$npm_prefix" npm install -g --prefix "$npm_prefix" repomix || \
+        echo "Warning: failed to install 'repomix' via npm; continuing." >&2
+    fi
+    if ! command -v context7-mcp >/dev/null 2>&1; then
+      echo "Installing global tool 'context7-mcp' via npm..."
+      NPM_CONFIG_PREFIX="$npm_prefix" npm install -g --prefix "$npm_prefix" @upstash/context7-mcp || \
+        echo "Warning: failed to install '@upstash/context7-mcp' via npm; continuing." >&2
+    fi
+  fi
+
   if ! command -v uv >/dev/null 2>&1; then
-    echo "Warning: uv not found on PATH; skipping global MCP tool check." >&2
+    echo "Warning: uv not found on PATH; skipping global Python MCP tool check." >&2
     return 0
   fi
 
@@ -83,10 +103,12 @@ ensure_global_mcp_tools() {
   ensure_bin debugpy-adapter debugpy
   ensure_bin mcp-server-analyzer mcp-server-analyzer
   ensure_bin codetree mcp-server-codetree
+  ensure_bin jcodemunch-mcp jcodemunch-mcp
   ensure_bin mcpdoc mcpdoc --with "mcp<2"
   ensure_bin free-search-mcp free-search-mcp --with "mcp<2"
-  ensure_bin serena "git+https://github.com/oraios/serena"
+  ensure_bin serena serena-agent --from "git+https://github.com/oraios/serena"
   ensure_bin ast-grep-server "git+https://github.com/ast-grep/ast-grep-mcp" --with ast-grep-cli
+  ensure_bin mcp-python-refactoring "git+https://github.com/slamer59/mcp-python-refactoring.git"
 }
 
 if [[ "$RUN_BOOTSTRAP" == true ]]; then
@@ -110,8 +132,12 @@ if [[ "$GLOBAL_MODE" == true ]]; then
   cp "$SCRIPT_DIR/.geminiignore" "$TARGET_GEMINI/.geminiignore"
   ln -sf "$SCRIPT_DIR/scripts/token-report.py" "$HOME/.local/bin/gemini-token-report"
   chmod +x "$SCRIPT_DIR/scripts/token-report.py" "$TARGET_MCP/"*.py
-  bash "$SCRIPT_DIR/scripts/install-skills.sh" || \
-    echo "Warning: remote skill sync skipped or failed; bundled skills remain active." >&2
+  if [[ "${SKIP_REMOTE_SKILLS:-0}" == "1" ]]; then
+    SKIP_REMOTE_SKILLS=1 bash "$SCRIPT_DIR/scripts/install-skills.sh"
+  else
+    bash "$SCRIPT_DIR/scripts/install-skills.sh" || \
+      echo "Warning: remote skill sync skipped or failed; bundled skills remain active." >&2
+  fi
 else
   EXISTING_SETTINGS=""
   mkdir -p "$TARGET_DIR"
@@ -184,7 +210,12 @@ for server_name, cfg in mcp_servers.items():
         merged_env.update(prev_cfg["env"])
         cfg["env"] = merged_env
 
-extra_path = f"{Path.home() / '.local' / 'bin'}:{Path.home() / '.dotnet' / 'tools'}:{os.environ.get('PATH', '')}"
+extra_path = (
+    f"{Path.home() / '.local' / 'bin'}:"
+    f"{Path.home() / '.npm-global' / 'bin'}:"
+    f"{Path.home() / '.dotnet' / 'tools'}:"
+    f"{os.environ.get('PATH', '')}"
+)
 
 def resolve_mcp_arg(arg: str) -> str:
     if arg.startswith("mcp/"):
@@ -194,9 +225,9 @@ def resolve_mcp_arg(arg: str) -> str:
         return f"{prefix}:{target_mcp / rel}"
     return arg
 
-for cfg in mcp_servers.values():
+for server_name, cfg in mcp_servers.items():
     cmd = cfg.get("command")
-    if global_mode and isinstance(cmd, str) and not cmd.startswith("/"):
+    if global_mode and isinstance(cmd, str) and not cmd.startswith("/") and server_name not in {"serena", "repomix"}:
         resolved_cmd = shutil.which(cmd, path=extra_path)
         if resolved_cmd:
             cfg["command"] = resolved_cmd
@@ -213,6 +244,115 @@ for matcher_entry in settings.get("hooks", {}).get("AfterTool", []):
             hook["command"] = f"{py_bin} {target_gemini / 'hooks' / 'lint_after_edit.py'}"
 
 settings_path.write_text(json.dumps(settings, indent=4) + "\n", encoding="utf-8")
+
+# Sync Antigravity IDE/CLI global configuration (~/.gemini/config/) when running in --global mode
+if global_mode:
+    agy_config_dir = target_gemini / "config"
+    agy_config_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1. Merge MCP servers into ~/.gemini/config/mcp_config.json (stripping non-AGY keys)
+    agy_mcp_path = agy_config_dir / "mcp_config.json"
+    existing_agy_mcp = {}
+    if agy_mcp_path.exists():
+        try:
+            existing_agy_mcp = json.loads(agy_mcp_path.read_text(encoding="utf-8")).get("mcpServers", {})
+        except json.JSONDecodeError:
+            existing_agy_mcp = {}
+
+    allowed_agy_keys = {"command", "args", "env", "cwd", "url", "headers", "disabled", "variables"}
+    agy_servers = dict(existing_agy_mcp)
+    # Keep free-search gated to Gemini CLI subagent policy unless explicitly configured in AGY
+    for server_name, cfg in mcp_servers.items():
+        if server_name == "free-search" and server_name not in existing_agy_mcp:
+            continue
+        entry = {k: json.loads(json.dumps(v)) for k, v in cfg.items() if k in allowed_agy_keys}
+        cmd = entry.get("command")
+        if isinstance(cmd, str) and not cmd.startswith("/"):
+            resolved = shutil.which(cmd, path=extra_path)
+            if resolved:
+                entry["command"] = resolved
+        prev_agy = existing_agy_mcp.get(server_name)
+        if isinstance(prev_agy, dict) and isinstance(prev_agy.get("env"), dict):
+            merged_env = dict(entry.get("env") or {})
+            merged_env.update(prev_agy["env"])
+            entry["env"] = merged_env
+        agy_servers[server_name] = entry
+
+    agy_mcp_path.write_text(json.dumps({"mcpServers": agy_servers}, indent=2) + "\n", encoding="utf-8")
+
+    # 2. Register ~/.gemini/skills in ~/.gemini/config/skills.json
+    skills_dir = target_gemini / "skills"
+    if skills_dir.is_dir():
+        (agy_config_dir / "skills.json").write_text(
+            json.dumps({"entries": [{"path": str(skills_dir)}]}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+
+    # 3. Sync ~/.gemini/config/plugins/gemini-setup/ bundle (subagents + PostToolUse lint hook)
+    plugin_dir = agy_config_dir / "plugins" / "gemini-setup"
+    agents_dir = plugin_dir / "agents"
+    agents_dir.mkdir(parents=True, exist_ok=True)
+    (plugin_dir / "plugin.json").write_text(
+        json.dumps(
+            {
+                "name": "gemini-setup",
+                "displayName": "Gemini Setup (.NET 11 & Python Token-Lean Kit)",
+                "version": "1.1.0",
+                "description": "Token-lean subagents and PostToolUse auto-lint hook synced from gemini-setup.",
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (plugin_dir / "hooks.json").write_text(
+        json.dumps(
+            {
+                "auto-lint-dotnet-python": {
+                    "PostToolUse": [
+                        {
+                            "matcher": "write_file|edit_file",
+                            "hooks": [
+                                {
+                                    "type": "command",
+                                    "command": f"{py_bin} {target_gemini / 'hooks' / 'lint_after_edit.py'}",
+                                    "timeout": 15,
+                                }
+                            ],
+                        }
+                    ]
+                }
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (agents_dir / "issue-researcher.md").write_text(
+        "---\n"
+        "name: issue-researcher\n"
+        "description: Researches compiler/runtime errors, best practices, forums, and GitHub issues after 2 failed local fix attempts.\n"
+        "subagent: true\n"
+        "mainAgent: false\n"
+        "tools: [read_file, run_command, manage_task, search_web]\n"
+        "---\n\n"
+        "Research compiler/runtime errors and docs using search_web or read-only `gh search` / `gh issue view` / `gh pr view` commands. "
+        "Return at most 5 concise lines: root cause, exact fix or command, and source reference.\n",
+        encoding="utf-8",
+    )
+    (agents_dir / "test-repair-worker.md").write_text(
+        "---\n"
+        "name: test-repair-worker\n"
+        "description: Runs dotnet test or uv run pytest, isolates failures, patches code, and verifies exit code 0 in an isolated context window.\n"
+        "subagent: true\n"
+        "mainAgent: false\n"
+        "tools: [read_file, edit_file, write_file, run_command, manage_task]\n"
+        "---\n\n"
+        "Locate symbols structurally and read targeted line ranges (StartLine/EndLine). Patch minimally. "
+        "Run `uv run pytest -q --tb=short` or `dotnet test --nologo --verbosity quiet`. "
+        "Return at most 3 short lines: root cause, edited file(s), and final test exit status.\n",
+        encoding="utf-8",
+    )
 PY
 
 echo "Setup complete in $TARGET_GEMINI"

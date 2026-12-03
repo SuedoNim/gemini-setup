@@ -43,7 +43,9 @@ def is_ignored(rel_path: str, patterns: list[str]) -> bool:
             dir_name = pat.rstrip("/")
             if rel_path.startswith(pat) or dir_name in parts[:-1]:
                 return True
-        elif fnmatch.fnmatch(Path(rel_path).name, pat) or fnmatch.fnmatch(rel_path, pat):
+        elif fnmatch.fnmatch(Path(rel_path).name, pat) or fnmatch.fnmatch(
+            rel_path, pat
+        ):
             return True
     return False
 
@@ -85,10 +87,12 @@ def measure_task_cache_reduction() -> tuple[int, int]:
         conn = task_cache_server.init_db(db_path)
         try:
             cmd = (
-                "python3 -c 'print(\"\\n\".join(f\"{i:03d}: "
+                'python3 -c \'print("\\n".join(f"{i:03d}: '
                 f"{verbose_line}\" for i in range(130)))'"
             )
-            task_cache_server.save_task(conn, "noisy-build", "Emit 6000+ char log", [cmd])
+            task_cache_server.save_task(
+                conn, "noisy-build", "Emit 6000+ char log", [cmd]
+            )
             res = task_cache_server.run_task(conn, "noisy-build")
             optimized = estimate_tokens(res["output"])
         finally:
@@ -98,7 +102,10 @@ def measure_task_cache_reduction() -> tuple[int, int]:
 
 def measure_local_llm_reduction() -> tuple[int, int]:
     raw_log = "\n".join(
-        [f"FAIL test_case_{i}: AssertionError expected 200 got 500 at handler.py:{i}" for i in range(120)]
+        [
+            f"FAIL test_case_{i}: AssertionError expected 200 got 500 at handler.py:{i}"
+            for i in range(120)
+        ]
     )
     baseline = estimate_tokens(raw_log)
     summary = (
@@ -106,7 +113,9 @@ def measure_local_llm_reduction() -> tuple[int, int]:
         "- Root cause: missing auth header in test fixture\n"
         "- Fix: inject mock token in setUp()"
     )
-    fake_payload = json.dumps({"choices": [{"message": {"content": summary}}]}).encode("utf-8")
+    fake_payload = json.dumps({"choices": [{"message": {"content": summary}}]}).encode(
+        "utf-8"
+    )
 
     class _FakeResp(io.BytesIO):
         def __enter__(self):
@@ -137,19 +146,23 @@ class TokenReductionTests(unittest.TestCase):
         self.assertGreaterEqual(saved_pct, 80.0)
 
     def test_settings_and_policy_token_guards(self) -> None:
-        settings = json.loads((REPO_ROOT / ".gemini" / "settings.json").read_text(encoding="utf-8"))
+        settings = json.loads(
+            (REPO_ROOT / ".gemini" / "settings.json").read_text(encoding="utf-8")
+        )
         self.assertFalse(settings["context"]["includeDirectoryTree"])
         self.assertTrue(settings["ui"]["compactToolOutput"])
         self.assertLessEqual(settings["model"]["compressionThreshold"], 0.4)
         self.assertLessEqual(settings["tools"]["truncateToolOutputThreshold"], 12000)
 
-        thinking = settings["modelConfigs"]["customAliases"]["deterministic-dev"]["modelConfig"][
-            "generateContentConfig"
-        ]["thinkingConfig"]
+        thinking = settings["modelConfigs"]["customAliases"]["deterministic-dev"][
+            "modelConfig"
+        ]["generateContentConfig"]["thinkingConfig"]
         self.assertFalse(thinking["includeThoughts"])
 
         policy = tomllib.loads(
-            (REPO_ROOT / ".gemini" / "policies" / "token-trim.toml").read_text(encoding="utf-8")
+            (REPO_ROOT / ".gemini" / "policies" / "token-trim.toml").read_text(
+                encoding="utf-8"
+            )
         )
         denied = {
             name
@@ -157,18 +170,71 @@ class TokenReductionTests(unittest.TestCase):
             if rule.get("decision") == "deny" and isinstance(rule.get("toolName"), list)
             for name in rule["toolName"]
         }
-        self.assertTrue({"google_web_search", "web_fetch", "codebase_investigator"} <= denied)
+        self.assertTrue(
+            {"google_web_search", "web_fetch", "codebase_investigator"} <= denied
+        )
 
         mcp_servers = settings["mcpServers"]
         self.assertTrue(
-            {"serena", "ast-grep", "codetree", "debugpy", "py-analyzer", "docs"} <= set(mcp_servers)
+            {
+                "serena",
+                "repomix",
+                "ast-grep",
+                "codetree",
+                "jcodemunch",
+                "python-refactoring",
+                "context7",
+                "debugpy",
+                "py-analyzer",
+                "docs",
+            }
+            <= set(mcp_servers)
+        )
+        self.assertEqual(
+            mcp_servers["serena"],
+            {
+                "command": "serena",
+                "args": [
+                    "start-mcp-server",
+                    "--enable-web-dashboard",
+                    "false",
+                    "--open-web-dashboard",
+                    "false",
+                    "--project-from-cwd",
+                ],
+            },
+        )
+        self.assertEqual(
+            mcp_servers["repomix"],
+            {"command": "repomix", "args": ["--mcp"]},
+        )
+        self.assertEqual(
+            mcp_servers["jcodemunch"],
+            {"command": "jcodemunch-mcp", "args": ["serve"]},
+        )
+        self.assertEqual(
+            mcp_servers["python-refactoring"],
+            {"command": "mcp-python-refactoring", "args": ["server"]},
+        )
+        self.assertEqual(
+            mcp_servers["context7"],
+            {"command": "context7-mcp", "args": []},
         )
         self.assertTrue(
-            {"ruff-format", "analyze-code", "ty-check"} <= set(mcp_servers["py-analyzer"]["includeTools"])
+            {"ruff-format", "analyze-code", "ty-check"}
+            <= set(mcp_servers["py-analyzer"]["includeTools"])
         )
         docs_args = " ".join(mcp_servers["docs"]["args"])
         self.assertIn("BeeWare:", docs_args)
-        self.assertTrue((REPO_ROOT / ".gemini" / "skills" / "beeware-toga" / "SKILL.md").is_file())
+        self.assertTrue(
+            (REPO_ROOT / ".gemini" / "skills" / "beeware-toga" / "SKILL.md").is_file()
+        )
+
+        rules_text = (REPO_ROOT / "GEMINI.md").read_text(encoding="utf-8")
+        self.assertIn("list_tasks", rules_text)
+        self.assertIn("run_workflow", rules_text)
+        self.assertIn("OnConfirmHandler", rules_text)
+        self.assertIn(">=800 chars", rules_text)
 
 
 def print_report() -> None:

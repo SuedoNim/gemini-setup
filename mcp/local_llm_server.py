@@ -17,12 +17,28 @@ PROTOCOL_VERSION = "2024-11-05"
 SERVER_INFO = {"name": "local-llm", "version": "0.1.0"}
 
 
+DEFAULT_MIN_SUMMARIZE_CHARS = 800
+
+
 def get_config() -> tuple[str, str, str, int]:
-    base_url = os.environ.get("LOCAL_LLM_BASE_URL", "http://localhost:11434/v1").rstrip("/")
+    base_url = os.environ.get("LOCAL_LLM_BASE_URL", "http://localhost:11434/v1").rstrip(
+        "/"
+    )
     model = os.environ.get("LOCAL_LLM_MODEL", "ibm-granite/granite-4.0-micro-GGUF")
     api_key = os.environ.get("LOCAL_LLM_API_KEY", "")
     timeout = int(os.environ.get("LOCAL_LLM_TIMEOUT", "60"))
     return base_url, model, api_key, timeout
+
+
+def get_min_summarize_chars() -> int:
+    return max(
+        0,
+        int(
+            os.environ.get(
+                "LOCAL_LLM_MIN_SUMMARIZE_CHARS", str(DEFAULT_MIN_SUMMARIZE_CHARS)
+            )
+        ),
+    )
 
 
 def local_complete(
@@ -65,7 +81,9 @@ def local_complete(
         detail = exc.read().decode("utf-8", errors="replace")[:300]
         raise RuntimeError(f"Local LLM HTTP {exc.code}: {detail}") from exc
     except urllib.error.URLError as exc:
-        raise RuntimeError(f"Local LLM unreachable at {base_url}: {exc.reason}") from exc
+        raise RuntimeError(
+            f"Local LLM unreachable at {base_url}: {exc.reason}"
+        ) from exc
 
     choices = payload.get("choices") or []
     if not choices:
@@ -97,7 +115,12 @@ def _record_metric(source: str, raw_chars: int, returned_chars: int) -> None:
             )
             conn.execute(
                 "INSERT INTO token_metrics (source, raw_chars, returned_chars, created_at) VALUES (?, ?, ?, ?)",
-                (source, int(raw_chars), int(returned_chars), datetime.now(timezone.utc).isoformat()),
+                (
+                    source,
+                    int(raw_chars),
+                    int(returned_chars),
+                    datetime.now(timezone.utc).isoformat(),
+                ),
             )
             conn.commit()
         finally:
@@ -110,6 +133,11 @@ def local_summarize(
     text: str,
     instruction: str = "Summarize concisely in <=5 bullets",
 ) -> str:
+    stripped = text.strip()
+    if len(stripped) < get_min_summarize_chars():
+        _record_metric("local-llm-bypass", len(text), len(stripped))
+        return stripped
+
     result = local_complete(
         prompt=f"{instruction}\n\n---\n{text}",
         system="You compress logs, diffs, and docs into concise factual output.",
@@ -137,7 +165,10 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "local_summarize",
-        "description": "Summarize large logs, diffs, or documentation locally before returning to the main agent.",
+        "description": (
+            "Summarize large logs, diffs, or documentation (>=800 chars / ~20+ lines) locally "
+            "before returning to the main agent; short snippets return immediately without LLM cold-start."
+        ),
         "inputSchema": {
             "type": "object",
             "properties": {

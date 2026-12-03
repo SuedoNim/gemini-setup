@@ -17,11 +17,7 @@ class _MockLLMHandler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         body = json.loads(self.rfile.read(length).decode("utf-8"))
         user_msg = body["messages"][-1]["content"]
-        resp = {
-            "choices": [
-                {"message": {"content": f"mock-reply:{len(user_msg)}"}}
-            ]
-        }
+        resp = {"choices": [{"message": {"content": f"mock-reply:{len(user_msg)}"}}]}
         raw = json.dumps(resp).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -46,7 +42,11 @@ class LocalLLMServerTests(unittest.TestCase):
             out = lls.local_complete("hello")
             self.assertEqual(out, "mock-reply:5")
 
-            summary = lls.local_summarize("abc", instruction="short")
+            short_summary = lls.local_summarize("short snippet", instruction="short")
+            self.assertEqual(short_summary, "short snippet")
+
+            long_text = "line of log output\n" * 60
+            summary = lls.local_summarize(long_text, instruction="short")
             self.assertTrue(summary.startswith("mock-reply:"))
 
             resp = lls.handle_request(

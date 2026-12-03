@@ -2,7 +2,16 @@ $ErrorActionPreference = "Stop"
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $TargetRoot = Join-Path $HOME ".gemini\skills"
+$AgyConfigRoot = Join-Path $HOME ".gemini\config"
 New-Item -ItemType Directory -Force -Path $TargetRoot | Out-Null
+New-Item -ItemType Directory -Force -Path $AgyConfigRoot | Out-Null
+
+$SkillsManifest = @{
+    entries = @(
+        @{ path = "~/.gemini/skills" }
+    )
+} | ConvertTo-Json -Depth 4
+Set-Content -Path (Join-Path $AgyConfigRoot "skills.json") -Value $SkillsManifest -Encoding UTF8
 
 $BundledRoot = Join-Path $RepoRoot ".gemini\skills"
 if (Test-Path $BundledRoot) {

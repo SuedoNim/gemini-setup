@@ -16,7 +16,20 @@ SKILLS=(
 )
 
 TARGET_ROOT="$HOME/.gemini/skills"
-mkdir -p "$TARGET_ROOT"
+AGY_CONFIG_ROOT="$HOME/.gemini/config"
+mkdir -p "$TARGET_ROOT" "$AGY_CONFIG_ROOT"
+
+sync_antigravity_skills_manifest() {
+  cat > "$AGY_CONFIG_ROOT/skills.json" <<EOF
+{
+  "entries": [
+    {
+      "path": "$TARGET_ROOT"
+    }
+  ]
+}
+EOF
+}
 
 install_bundled_skills() {
   local bundled_root="$REPO_ROOT/.gemini/skills"
@@ -34,6 +47,11 @@ install_bundled_skills() {
 }
 
 install_bundled_skills
+sync_antigravity_skills_manifest
+
+if [[ "${SKIP_REMOTE_SKILLS:-0}" == "1" ]]; then
+  exit 0
+fi
 
 NODE_MAJOR=0
 if command -v node >/dev/null 2>&1; then

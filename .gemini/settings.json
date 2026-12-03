@@ -135,25 +135,11 @@
             "command": "serena",
             "args": [
                 "start-mcp-server",
-                "--agent-interface",
-                "tools",
                 "--enable-web-dashboard",
                 "false",
                 "--open-web-dashboard",
                 "false",
                 "--project-from-cwd"
-            ],
-            "includeTools": [
-                "activate_project",
-                "get_symbols_overview",
-                "find_symbol",
-                "find_referencing_symbols",
-                "find_implementations",
-                "get_diagnostics_for_file",
-                "replace_symbol_body",
-                "insert_after_symbol",
-                "insert_before_symbol",
-                "rename_symbol"
             ]
         },
         "ast-grep": {
@@ -177,10 +163,32 @@
                 "get_complexity"
             ]
         },
+        "jcodemunch": {
+            "command": "jcodemunch-mcp",
+            "args": [
+                "serve"
+            ]
+        },
+        "python-refactoring": {
+            "command": "mcp-python-refactoring",
+            "args": [
+                "server"
+            ]
+        },
+        "context7": {
+            "command": "context7-mcp",
+            "args": []
+        },
         "debugpy": {
             "command": "python3",
             "args": [
                 "mcp/debugpy_mcp_server.py"
+            ]
+        },
+        "repomix": {
+            "command": "repomix",
+            "args": [
+                "--mcp"
             ]
         }
     },

@@ -5,7 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-HOOK_PATH = Path(__file__).resolve().parents[1] / ".gemini" / "hooks" / "lint_after_edit.py"
+HOOK_PATH = (
+    Path(__file__).resolve().parents[1] / ".gemini" / "hooks" / "lint_after_edit.py"
+)
 
 
 class LintHookTests(unittest.TestCase):
@@ -31,6 +33,15 @@ class LintHookTests(unittest.TestCase):
             py_file = Path(tmp) / "ok.py"
             py_file.write_text("x = 1\n", encoding="utf-8")
             payload = json.dumps({"tool_input": {"file_path": str(py_file)}})
+            self.assertEqual(self.run_hook(payload), {})
+
+    def test_antigravity_post_tool_use_payload_supported(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            py_file = Path(tmp) / "ok_agy.py"
+            py_file.write_text("y = 2\n", encoding="utf-8")
+            payload = json.dumps(
+                {"toolCall": {"name": "edit_file", "args": {"Path": str(py_file)}}}
+            )
             self.assertEqual(self.run_hook(payload), {})
 
 

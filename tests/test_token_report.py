@@ -47,7 +47,9 @@ class TokenReportAndGlobalSetupTests(unittest.TestCase):
 
             with (
                 mock.patch.dict(os.environ, {"TASK_CACHE_DB": str(db_path)}),
-                mock.patch("urllib.request.urlopen", return_value=_FakeResp(fake_payload)),
+                mock.patch(
+                    "urllib.request.urlopen", return_value=_FakeResp(fake_payload)
+                ),
             ):
                 local_llm_server.local_summarize("A" * 2000)
 
@@ -73,7 +75,13 @@ class TokenReportAndGlobalSetupTests(unittest.TestCase):
             (repo_dir / "bin" / "dump.bin").write_text("Z" * 4000, encoding="utf-8")
 
             proc = subprocess.run(
-                [sys.executable, str(REPO_ROOT / "scripts" / "token-report.py"), str(repo_dir), "--db", str(db_path)],
+                [
+                    sys.executable,
+                    str(REPO_ROOT / "scripts" / "token-report.py"),
+                    str(repo_dir),
+                    "--db",
+                    str(db_path),
+                ],
                 capture_output=True,
                 text=True,
                 check=True,
@@ -84,7 +92,12 @@ class TokenReportAndGlobalSetupTests(unittest.TestCase):
 
     def test_setup_global_rewrites_paths(self) -> None:
         with tempfile.TemporaryDirectory() as fake_home:
-            env = {**os.environ, "HOME": fake_home}
+            env = {
+                **os.environ,
+                "HOME": fake_home,
+                "SKIP_GLOBAL_TOOL_INSTALL": "1",
+                "SKIP_REMOTE_SKILLS": "1",
+            }
             subprocess.run(
                 ["bash", str(REPO_ROOT / "Setup.sh"), "--global", "--presets", "all"],
                 env=env,
@@ -93,15 +106,56 @@ class TokenReportAndGlobalSetupTests(unittest.TestCase):
                 check=True,
             )
             gemini_dir = Path(fake_home) / ".gemini"
-            settings = json.loads((gemini_dir / "settings.json").read_text(encoding="utf-8"))
+            settings = json.loads(
+                (gemini_dir / "settings.json").read_text(encoding="utf-8")
+            )
 
             self.assertEqual(
                 settings["mcpServers"]["task-cache"]["args"],
                 [str((gemini_dir / "mcp" / "task_cache_server.py").resolve())],
             )
             hook_cmd = settings["hooks"]["AfterTool"][0]["hooks"][0]["command"]
-            self.assertIn(str((gemini_dir / "hooks" / "lint_after_edit.py").resolve()), hook_cmd)
-            self.assertTrue((Path(fake_home) / ".local" / "bin" / "gemini-token-report").is_symlink())
+            self.assertIn(
+                str((gemini_dir / "hooks" / "lint_after_edit.py").resolve()), hook_cmd
+            )
+            self.assertTrue(
+                (
+                    Path(fake_home) / ".local" / "bin" / "gemini-token-report"
+                ).is_symlink()
+            )
+
+            agy_mcp = json.loads(
+                (gemini_dir / "config" / "mcp_config.json").read_text(encoding="utf-8")
+            )
+            self.assertTrue(
+                {
+                    "serena",
+                    "codetree",
+                    "jcodemunch",
+                    "ast-grep",
+                    "python-refactoring",
+                    "docs",
+                    "context7",
+                    "debugpy",
+                    "py-analyzer",
+                    "task-cache",
+                    "local-llm",
+                }
+                <= set(agy_mcp["mcpServers"])
+            )
+            for srv_cfg in agy_mcp["mcpServers"].values():
+                self.assertNotIn("includeTools", srv_cfg)
+            self.assertTrue((gemini_dir / "config" / "skills.json").is_file())
+            self.assertTrue(
+                (
+                    gemini_dir / "config" / "plugins" / "gemini-setup" / "plugin.json"
+                ).is_file()
+            )
+            self.assertTrue(
+                (
+                    gemini_dir / "config" / "plugins" / "gemini-setup" / "hooks.json"
+                ).is_file()
+            )
 
 
 if __name__ == "__main__":

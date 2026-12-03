@@ -42,9 +42,15 @@ npm config set prefix "$HOME/.npm-global"
 export PATH="$HOME/.npm-global/bin:$PATH"
 append_bashrc_once 'export PATH="$HOME/.npm-global/bin:$PATH"'
 
-# 3. Gemini CLI (install into ~/.npm-global if not already installed)
+# 3. Gemini CLI + Repomix & Context7 MCP (install into ~/.npm-global if not already installed)
 if ! command -v gemini >/dev/null 2>&1; then
   NPM_CONFIG_PREFIX="$HOME/.npm-global" npm install -g --prefix "$HOME/.npm-global" @google/gemini-cli
+fi
+if ! command -v repomix >/dev/null 2>&1; then
+  NPM_CONFIG_PREFIX="$HOME/.npm-global" npm install -g --prefix "$HOME/.npm-global" repomix
+fi
+if ! command -v context7-mcp >/dev/null 2>&1; then
+  NPM_CONFIG_PREFIX="$HOME/.npm-global" npm install -g --prefix "$HOME/.npm-global" @upstash/context7-mcp
 fi
 
 # 4. uv + global tokenless Python tools/MCP servers (pinned to Python 3.13 for C-extension stability)
@@ -70,10 +76,12 @@ install_uv_tool ast-grep-cli
 install_uv_tool debugpy
 install_uv_tool mcp-server-analyzer
 install_uv_tool mcp-server-codetree
+install_uv_tool jcodemunch-mcp
 install_uv_tool mcpdoc --with "mcp<2"
 install_uv_tool free-search-mcp --with "mcp<2"
-install_uv_tool "git+https://github.com/oraios/serena"
+install_uv_tool serena-agent --from "git+https://github.com/oraios/serena"
 install_uv_tool "git+https://github.com/ast-grep/ast-grep-mcp" --with ast-grep-cli
+install_uv_tool "git+https://github.com/slamer59/mcp-python-refactoring.git"
 
 # 5. .NET 11 SDK (try Microsoft Debian APT feed first, fall back to dotnet-install.sh)
 if wget -q "https://packages.microsoft.com/config/debian/${DEBIAN_VER}/packages-microsoft-prod.deb" -O /tmp/packages-microsoft-prod.deb; then

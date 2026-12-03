@@ -1,0 +1,8 @@
+{
+    "jcodemunch": {
+        "command": "jcodemunch-mcp",
+        "args": [
+            "serve"
+        ]
+    }
+}

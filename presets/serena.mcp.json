@@ -3,25 +3,11 @@
         "command": "serena",
         "args": [
             "start-mcp-server",
-            "--agent-interface",
-            "tools",
             "--enable-web-dashboard",
             "false",
             "--open-web-dashboard",
             "false",
             "--project-from-cwd"
-        ],
-        "includeTools": [
-            "activate_project",
-            "get_symbols_overview",
-            "find_symbol",
-            "find_referencing_symbols",
-            "find_implementations",
-            "get_diagnostics_for_file",
-            "replace_symbol_body",
-            "insert_after_symbol",
-            "insert_before_symbol",
-            "rename_symbol"
         ]
     }
 }

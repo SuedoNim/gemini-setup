@@ -1,0 +1,8 @@
+{
+    "python-refactoring": {
+        "command": "mcp-python-refactoring",
+        "args": [
+            "server"
+        ]
+    }
+}

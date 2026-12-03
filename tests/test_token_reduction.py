@@ -159,6 +159,17 @@ class TokenReductionTests(unittest.TestCase):
         }
         self.assertTrue({"google_web_search", "web_fetch", "codebase_investigator"} <= denied)
 
+        mcp_servers = settings["mcpServers"]
+        self.assertTrue(
+            {"serena", "ast-grep", "codetree", "debugpy", "py-analyzer", "docs"} <= set(mcp_servers)
+        )
+        self.assertTrue(
+            {"ruff-format", "analyze-code", "ty-check"} <= set(mcp_servers["py-analyzer"]["includeTools"])
+        )
+        docs_args = " ".join(mcp_servers["docs"]["args"])
+        self.assertIn("BeeWare:", docs_args)
+        self.assertTrue((REPO_ROOT / ".gemini" / "skills" / "beeware-toga" / "SKILL.md").is_file())
+
 
 def print_report() -> None:
     rows = [

@@ -1,13 +1,13 @@
 {
     "py-analyzer": {
-        "command": "uvx",
-        "args": [
-            "mcp-server-analyzer"
-        ],
+        "command": "mcp-server-analyzer",
+        "args": [],
         "includeTools": [
             "ruff-check",
+            "ruff-format",
             "ty-check",
-            "vulture-scan"
+            "vulture-scan",
+            "analyze-code"
         ]
     }
 }

@@ -47,13 +47,33 @@ if ! command -v gemini >/dev/null 2>&1; then
   NPM_CONFIG_PREFIX="$HOME/.npm-global" npm install -g --prefix "$HOME/.npm-global" @google/gemini-cli
 fi
 
-# 4. uv + ruff (avoids PEP 668 system pip errors)
+# 4. uv + global tokenless Python tools/MCP servers (pinned to Python 3.13 for C-extension stability)
 if ! command -v uv >/dev/null 2>&1; then
   curl -LsSf https://astral.sh/uv/install.sh | sh
 fi
 export PATH="$HOME/.local/bin:$PATH"
 append_bashrc_once 'export PATH="$HOME/.local/bin:$PATH"'
-uv tool install ruff || uv tool upgrade ruff
+
+UV_TOOL_PY="3.13"
+uv python install "$UV_TOOL_PY" >/dev/null 2>&1 || true
+
+install_uv_tool() {
+  local pkg="$1"
+  shift
+  uv tool install --python "$UV_TOOL_PY" "$@" "$pkg" || \
+    uv tool upgrade "$pkg" || \
+    uv tool install --python "$UV_TOOL_PY" --force "$@" "$pkg"
+}
+
+install_uv_tool ruff
+install_uv_tool ast-grep-cli
+install_uv_tool debugpy
+install_uv_tool mcp-server-analyzer
+install_uv_tool mcp-server-codetree
+install_uv_tool mcpdoc --with "mcp<2"
+install_uv_tool free-search-mcp --with "mcp<2"
+install_uv_tool "git+https://github.com/oraios/serena"
+install_uv_tool "git+https://github.com/ast-grep/ast-grep-mcp" --with ast-grep-cli
 
 # 5. .NET 11 SDK (try Microsoft Debian APT feed first, fall back to dotnet-install.sh)
 if wget -q "https://packages.microsoft.com/config/debian/${DEBIAN_VER}/packages-microsoft-prod.deb" -O /tmp/packages-microsoft-prod.deb; then

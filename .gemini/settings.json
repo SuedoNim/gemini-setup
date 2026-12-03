@@ -80,21 +80,19 @@
     },
     "mcpServers": {
         "free-search": {
-            "command": "uvx",
-            "args": [
-                "free-search-mcp"
-            ]
+            "command": "free-search-mcp",
+            "args": []
         },
         "task-cache": {
             "command": "python3",
             "args": [
-                "/home/donny/Source/gemini-setup/mcp/task_cache_server.py"
+                "mcp/task_cache_server.py"
             ]
         },
         "local-llm": {
             "command": "python3",
             "args": [
-                "/home/donny/Source/gemini-setup/mcp/local_llm_server.py"
+                "mcp/local_llm_server.py"
             ],
             "env": {
                 "LOCAL_LLM_BASE_URL": "http://localhost:11434/v1",
@@ -109,28 +107,80 @@
             }
         },
         "docs": {
-            "command": "uvx",
+            "command": "mcpdoc",
             "args": [
-                "--from",
-                "mcpdoc",
-                "--with",
-                "mcp<2",
-                "mcpdoc",
                 "--urls",
                 "Ruff:https://docs.astral.sh/ruff/llms.txt",
+                "BeeWare:mcp/beeware-llms.txt",
+                "--allowed-domains",
+                "raw.githubusercontent.com",
+                "docs.astral.sh",
+                "--follow-redirects",
                 "--transport",
                 "stdio"
             ]
         },
         "py-analyzer": {
-            "command": "uvx",
-            "args": [
-                "mcp-server-analyzer"
-            ],
+            "command": "mcp-server-analyzer",
+            "args": [],
             "includeTools": [
                 "ruff-check",
+                "ruff-format",
                 "ty-check",
-                "vulture-scan"
+                "vulture-scan",
+                "analyze-code"
+            ]
+        },
+        "serena": {
+            "command": "serena",
+            "args": [
+                "start-mcp-server",
+                "--agent-interface",
+                "tools",
+                "--enable-web-dashboard",
+                "false",
+                "--open-web-dashboard",
+                "false",
+                "--project-from-cwd"
+            ],
+            "includeTools": [
+                "activate_project",
+                "get_symbols_overview",
+                "find_symbol",
+                "find_referencing_symbols",
+                "find_implementations",
+                "get_diagnostics_for_file",
+                "replace_symbol_body",
+                "insert_after_symbol",
+                "insert_before_symbol",
+                "rename_symbol"
+            ]
+        },
+        "ast-grep": {
+            "command": "ast-grep-server",
+            "args": []
+        },
+        "codetree": {
+            "command": "codetree",
+            "args": [
+                "--root",
+                "."
+            ],
+            "includeTools": [
+                "get_file_skeleton",
+                "get_skeletons",
+                "get_symbol",
+                "get_symbols",
+                "search_symbols",
+                "find_references",
+                "get_imports",
+                "get_complexity"
+            ]
+        },
+        "debugpy": {
+            "command": "python3",
+            "args": [
+                "mcp/debugpy_mcp_server.py"
             ]
         }
     },

@@ -29,4 +29,6 @@ htmlcov/
 # Local caches
 
 .gemini/cache/
+.codetree/
+.serena/
 *.db

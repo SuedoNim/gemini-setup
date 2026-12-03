@@ -1,0 +1,8 @@
+{
+    "debugpy": {
+        "command": "python3",
+        "args": [
+            "mcp/debugpy_mcp_server.py"
+        ]
+    }
+}

@@ -15,3 +15,5 @@ venv/
 bin/
 obj/
 TestResults/
+.codetree/
+.serena/

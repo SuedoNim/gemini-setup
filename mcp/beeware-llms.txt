@@ -1,0 +1,16 @@
+# BeeWare (Toga & Briefcase)
+
+> Official raw documentation index for BeeWare Toga GUI applications, Travertino Pack layout, headless `toga-dummy` testing, and Briefcase CLI commands.
+
+## Toga Application & Styling
+
+- [Toga Agent Development Guide (AGENTS.md)](https://raw.githubusercontent.com/beeware/toga/main/AGENTS.md): Repository architecture (`core/`, `travertino/`, `dummy/`), backend parity rules, and testing requirements.
+- [Toga App Lifecycle (`startup` & `on_running`)](https://raw.githubusercontent.com/beeware/toga/main/docs/en/reference/api/application/app.md): `startup(self)` assigns `self.main_window` before the event loop runs; `on_running(self)` executes once the event loop is active.
+- [Travertino Pack Style & Layout (`margin`, `align_items`)](https://raw.githubusercontent.com/beeware/toga/main/docs/en/reference/api/style/pack.md): Modern Pack layout properties (`margin`, `margin_top`/`right`/`bottom`/`left`, `direction`, `align_items`, `justify_content`, `flex`). Prefer `margin` over deprecated `padding`.
+- [Toga Headless Testing (`toga-dummy`)](https://raw.githubusercontent.com/beeware/toga/main/docs/en/reference/platforms/testing.md): Install `toga-dummy` and set `TOGA_BACKEND=toga_dummy` to run widget and layout tests headlessly in pytest without an OS display server.
+
+## Briefcase Packaging & Execution
+
+- [Briefcase Agent Development Guide (AGENTS.md)](https://raw.githubusercontent.com/beeware/briefcase/main/AGENTS.md): Briefcase architecture, Python 3.11+ conventions, and command structure.
+- [Briefcase `dev` Command](https://raw.githubusercontent.com/beeware/briefcase/main/docs/en/reference/commands/dev.md): Run from source in developer mode (`briefcase dev`, `briefcase dev --test`, `briefcase dev --no-run`, passthrough `--` args). Does NOT accept `--debug`.
+- [Briefcase `run` Command](https://raw.githubusercontent.com/beeware/briefcase/main/docs/en/reference/commands/run.md): Execute the built/packaged binary (`briefcase run`, `briefcase run --test`, `briefcase run --debug debugpy`). Requires matching `briefcase build --debug <debugger>`.

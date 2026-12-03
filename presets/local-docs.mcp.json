@@ -1,14 +1,14 @@
 {
     "docs": {
-        "command": "uvx",
+        "command": "mcpdoc",
         "args": [
-            "--from",
-            "mcpdoc",
-            "--with",
-            "mcp<2",
-            "mcpdoc",
             "--urls",
             "Ruff:https://docs.astral.sh/ruff/llms.txt",
+            "BeeWare:mcp/beeware-llms.txt",
+            "--allowed-domains",
+            "raw.githubusercontent.com",
+            "docs.astral.sh",
+            "--follow-redirects",
             "--transport",
             "stdio"
         ]

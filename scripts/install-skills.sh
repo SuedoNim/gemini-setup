@@ -1,13 +1,39 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
 SKILLS=(
   "addyosmani/agent-skills:test-driven-development"
   "addyosmani/agent-skills:code-review-and-quality"
+  "addyosmani/agent-skills:git-workflow-and-versioning"
   "trailofbits/skills:modern-python"
+  "anthropics/skills:mcp-builder"
+  "LambdaTest/agent-skills:pytest-skill"
   "Aaronontheweb/dotnet-skills:csharp-coding-standards"
   "dotnet/skills:analyzing-dotnet-performance"
 )
+
+TARGET_ROOT="$HOME/.gemini/skills"
+mkdir -p "$TARGET_ROOT"
+
+install_bundled_skills() {
+  local bundled_root="$REPO_ROOT/.gemini/skills"
+  if [[ -d "$bundled_root" ]]; then
+    for src_dir in "$bundled_root"/*; do
+      [[ -d "$src_dir" ]] || continue
+      local skill_name
+      skill_name="$(basename "$src_dir")"
+      local dest_dir="$TARGET_ROOT/$skill_name"
+      rm -rf "$dest_dir"
+      cp -R "$src_dir" "$dest_dir"
+      echo "Installed bundled skill: $skill_name -> $dest_dir"
+    done
+  fi
+}
+
+install_bundled_skills
 
 NODE_MAJOR=0
 if command -v node >/dev/null 2>&1; then
@@ -24,8 +50,6 @@ if [[ "$NODE_MAJOR" -ge 22 ]]; then
 fi
 
 # Fallback for Node < 22 (fs/promises lacks glob in Node 20)
-TARGET_ROOT="$HOME/.gemini/skills"
-mkdir -p "$TARGET_ROOT"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 

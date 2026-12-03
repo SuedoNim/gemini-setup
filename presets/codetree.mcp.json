@@ -1,0 +1,19 @@
+{
+    "codetree": {
+        "command": "codetree",
+        "args": [
+            "--root",
+            "."
+        ],
+        "includeTools": [
+            "get_file_skeleton",
+            "get_skeletons",
+            "get_symbol",
+            "get_symbols",
+            "search_symbols",
+            "find_references",
+            "get_imports",
+            "get_complexity"
+        ]
+    }
+}

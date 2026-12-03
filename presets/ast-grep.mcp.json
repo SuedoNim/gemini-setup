@@ -1,0 +1,6 @@
+{
+    "ast-grep": {
+        "command": "ast-grep-server",
+        "args": []
+    }
+}
